@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef0f4">
+<title>Kingland Office · 피클 합동 비서실</title>
+<meta name="description" content="Kingland Office — 바이올렛 비서실 합동 워크스페이스. 오피스 맵, 회의실, 작업실, 현황, 메모를 한곳에서.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231c2130'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='30' fill='%23fff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__logo" aria-hidden="true">K.</div>
+      <div class="brand__text">
+        <h1>Kingland Office</h1>
+        <p><span>바이올렛 비서실</span><span class="brand__extra"> · 합동 워크스페이스</span></p>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <button class="live" id="liveBadge" type="button" title="실시간 연결 상태">
+        <span class="live__dot" aria-hidden="true"></span>
+        <span class="live__label" id="liveLabel">LIVE</span>
+      </button>
+      <button class="iconbtn" id="settingsBtn" type="button" aria-label="실시간 DB 연동 설정" title="실시간 DB 연동 설정">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M19.1 13.4a7.6 7.6 0 0 0 0-2.8l1.7-1.3-1.9-3.3-2 .8a7.6 7.6 0 0 0-2.4-1.4L14.2 3H9.8l-.3 2.4a7.6 7.6 0 0 0-2.4 1.4l-2-.8-1.9 3.3 1.7 1.3a7.6 7.6 0 0 0 0 2.8l-1.7 1.3 1.9 3.3 2-.8a7.6 7.6 0 0 0 2.4 1.4l.3 2.4h4.4l.3-2.4a7.6 7.6 0 0 0 2.4-1.4l2 .8 1.9-3.3-1.7-1.3Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="메뉴">
+    <button class="tab is-active" role="tab" aria-selected="true" data-tab="office">오피스</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="meeting">회의실</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="work">작업실</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="status">현황</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="memo">메모</button>
+  </nav>
+
+  <main class="views">
+
+    <!-- 오피스 -->
+    <section class="panel is-active" id="panel-office" role="tabpanel" aria-label="오피스">
+      <div class="card hero">
+        <span class="badge">Workspace</span>
+        <h2 id="heroTitle">대표님, 4개 파트가 대기 중이에요</h2>
+        <p id="heroSub">공간이나 담당자를 탭하면 최근 진행 현황을 바로 볼 수 있어요.</p>
+      </div>
+
+      <div class="chips" role="group" aria-label="워크스페이스 상태">
+        <button class="chip chip--toggle is-on" id="motionToggle" type="button" aria-pressed="true">
+          <span class="chip__dot" aria-hidden="true"></span><span id="motionLabel">모션 ON</span>
+        </button>
+        <span class="chip" id="chipParts">가동 4파트</span>
+        <span class="chip" id="chipSync"><span class="chip__dot is-green" aria-hidden="true"></span><span id="chipSyncLabel">데모 모드</span></span>
+      </div>
+
+      <div class="card mapcard">
+        <div class="map" id="mapWrap">
+          <img id="mapImg" src="./assets/office-map.png" alt="오피스 공간 일러스트: 대회의실, 지휘실, 리서치·콘텐츠 데스크, 라운지" width="1100" height="1100">
+          <div class="pins" id="pins"></div>
+        </div>
+        <p class="map__hint">핀을 눌러 공간별 진행 현황을 확인하세요</p>
+      </div>
+
+      <div class="staff">
+        <div class="section-head">
+          <h3>담당자</h3>
+          <span class="hint">탭하면 최근 진행 현황을 봅니다</span>
+        </div>
+        <div class="staff__list" id="staffList"></div>
+      </div>
+    </section>
+
+    <!-- 회의실 -->
+    <section class="panel" id="panel-meeting" role="tabpanel" aria-label="회의실" hidden>
+      <div class="rooms">
+        <div class="roomlist" id="roomListPane">
+          <div class="section-head">
+            <h2>회의실</h2>
+            <button class="btn-ghost" id="newRoomBtn" type="button">+ 새 방</button>
+          </div>
+          <p class="hint" id="modeHint">데모 모드 · 이 브라우저에만 저장됩니다</p>
+          <div class="room-list" id="roomList"></div>
+        </div>
+
+        <div class="roomchat" id="chatPane">
+          <header class="chat__head">
+            <button class="iconbtn iconbtn--ghost chat__back" id="chatBack" type="button" aria-label="방 목록으로">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m14.5 5-7 7 7 7"/></svg>
+            </button>
+            <div class="chat__title">
+              <strong id="chatName">대회의실</strong>
+              <span id="chatSub">전체 파트</span>
+            </div>
+            <span class="chat__live"><span class="live__dot" aria-hidden="true"></span>실시간</span>
+          </header>
+
+          <div class="msgs" id="msgList" aria-live="polite"></div>
+
+          <form class="composer" id="composer" autocomplete="off">
+            <input id="msgInput" type="text" inputmode="text" placeholder="메시지를 입력하세요" aria-label="메시지" maxlength="1000">
+            <button class="sendbtn" type="submit" aria-label="전송">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 작업실 -->
+    <section class="panel" id="panel-work" role="tabpanel" aria-label="작업실" hidden>
+      <div class="section-head">
+        <h2>작업실</h2>
+        <span class="hint">상태 배지를 탭하면 다음 단계로 넘어갑니다</span>
+      </div>
+      <div class="board" id="taskBoard"></div>
+    </section>
+
+    <!-- 현황 -->
+    <section class="panel" id="panel-status" role="tabpanel" aria-label="현황" hidden>
+      <div class="section-head">
+        <h2>현황</h2>
+        <span class="hint" id="statusDate"></span>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="card timeline-card">
+        <div class="timeline-card__head">
+          <h3>최근 활동</h3>
+          <span class="hint" id="timelineHint">최신 12건</span>
+        </div>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
+    </section>
+
+    <!-- 메모 -->
+    <section class="panel" id="panel-memo" role="tabpanel" aria-label="메모" hidden>
+      <div class="section-head">
+        <h2>메모</h2>
+        <span class="hint" id="memoHint">자유롭게 적어 두세요</span>
+      </div>
+      <form class="notebox" id="noteForm">
+        <textarea id="noteInput" rows="3" placeholder="예) 다음 주 연재 순서: 야마나시 맛집 → AI 프롬프트 → 후쿠이 사케" aria-label="메모 내용" maxlength="2000"></textarea>
+        <div class="notebox__foot">
+          <span class="hint" id="noteCount">0 / 2000</span>
+          <button class="btn" type="submit">메모 추가</button>
+        </div>
+      </form>
+      <div class="note-list" id="noteList"></div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span>Kingland Office · 정적 프로토타입</span>
+    <button class="linkbtn" id="footSettings" type="button">연동 설정</button>
+  </footer>
+</div>
+
+<!-- 공간/담당자 상세 시트 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__backdrop" data-close="sheet"></div>
+  <div class="sheet__body" role="dialog" aria-modal="true" aria-label="공간 상세" tabindex="-1">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<!-- 실시간 DB 설정 -->
+<div class="modal" id="settings" hidden>
+  <div class="modal__backdrop" data-close="settings"></div>
+  <div class="modal__body" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+    <header class="modal__head">
+      <h2 id="settingsTitle">실시간 연동 설정</h2>
+      <button class="iconbtn iconbtn--ghost" data-close="settings" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="modal__content">
+      <div class="field">
+        <span class="field__label">연결 방식</span>
+        <div class="segmented" role="radiogroup" aria-label="연결 방식">
+          <button class="segmented__opt is-active" type="button" role="radio" aria-checked="true" data-mode="demo">데모 (로컬)</button>
+          <button class="segmented__opt" type="button" role="radio" aria-checked="false" data-mode="firebase">Firebase 실시간</button>
+        </div>
+      </div>
+
+      <div class="field" id="dbField">
+        <label class="field__label" for="dbUrl">Firebase Realtime Database URL 또는 config JSON</label>
+        <textarea id="dbUrl" rows="3" placeholder="https://my-office-default-rtdb.firebaseio.com" spellcheck="false"></textarea>
+        <p class="field__help">Firebase 콘솔 → Realtime Database → 데이터 탭에 있는 URL을 붙여 넣으세요. <code>{ "databaseURL": "..." }</code> 형태의 config JSON도 됩니다.</p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="myName">내 표시 이름</label>
+        <input id="myName" type="text" maxlength="24" placeholder="Kingland">
+        <p class="field__help">회의실 메시지와 활동 기록에 이 이름이 표시됩니다.</p>
+      </div>
+
+      <div class="settings__status" id="settingsStatus" role="status"></div>
+
+      <details class="guide">
+        <summary>무료 Firebase 연결 방법 (3분)</summary>
+        <ol>
+          <li><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 콘솔</a>에서 새 프로젝트를 만듭니다.</li>
+          <li>왼쪽 메뉴 <b>Build → Realtime Database</b> → <b>데이터베이스 만들기</b>를 누릅니다(위치는 아무 곳이나, 무료 Spark 요금제).</li>
+          <li><b>규칙(Rules)</b> 탭에서 아래처럼 바꾸고 게시합니다. <span class="warn">링크를 아는 사람이면 누구나 읽고 쓸 수 있으니, 공유 범위에 유의하세요.</span></li>
+        </ol>
+        <pre><code>{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}</code></pre>
+        <ol start="4">
+          <li>데이터 탭 상단의 URL(<code>https://…-default-rtdb.firebaseio.com</code>)을 위 칸에 붙여 넣고 <b>연결</b>을 누릅니다.</li>
+          <li>연결하면 지금 화면의 예시 데이터가 그 DB로 올라가고, 같은 URL을 넣은 사람끼리 실시간으로 함께 씁니다.</li>
+        </ol>
+      </details>
+
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="resetBtn" type="button">데모 데이터 초기화</button>
+        <button class="btn btn--ghost" id="disconnectBtn" type="button">연결 해제</button>
+        <button class="btn" id="connectBtn" type="button">연결</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 새 회의실 -->
+<div class="modal" id="newRoom" hidden>
+  <div class="modal__backdrop" data-close="newRoom"></div>
+  <div class="modal__body modal__body--sm" role="dialog" aria-modal="true" aria-labelledby="newRoomTitle" tabindex="-1">
+    <header class="modal__head">
+      <h2 id="newRoomTitle">새 회의실</h2>
+      <button class="iconbtn iconbtn--ghost" data-close="newRoom" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <form class="modal__content" id="newRoomForm">
+      <div class="field">
+        <label class="field__label" for="roomName">방 이름</label>
+        <input id="roomName" type="text" maxlength="40" placeholder="예) 김하늘님 비서실" required>
+      </div>
+      <div class="field">
+        <label class="field__label" for="roomSub">설명 (선택)</label>
+        <input id="roomSub" type="text" maxlength="60" placeholder="예) 지인 피클 · 여행 준비">
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-close="newRoom">취소</button>
+        <button class="btn" type="submit">방 만들기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
