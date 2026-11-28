@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3557">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="차량1부 추첨">
+<title>차량 1부 기도자 추첨</title>
+<style>
+  :root{
+    --navy:#1d3557; --navy-2:#2b4a70; --navy-ghost:#eef2f7;
+    --green:#3f8b2d; --green-dark:#2f6b21; --green-tint:#edf5e8;
+    --bg:#f2f5f1; --card:#ffffff; --line:#e2e8dd; --ink:#18261d; --muted:#6d7c72;
+    --blue-col:#dce6f3; --yellow-col:#fbf8d5;
+    --shadow:0 1px 2px rgba(20,40,25,.05), 0 10px 26px rgba(20,40,25,.06);
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","NanumGothic",system-ui,sans-serif;
+    font-size:16px;line-height:1.5;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  h1,h2,h3,p{margin:0}
+  button{font-family:inherit}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:linear-gradient(180deg,#1d3557 0%,#254268 100%);
+    color:#fff;box-shadow:0 6px 18px rgba(16,32,53,.18);
+    padding-top:env(safe-area-inset-top);
+  }
+  .topbar-in{max-width:1080px;margin:0 auto;padding:14px 16px 10px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand .mark{
+    width:34px;height:34px;flex:0 0 34px;border-radius:11px;
+    background:var(--green);display:grid;place-items:center;font-size:17px;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);
+  }
+  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand p{font-size:11.5px;color:#b9c9dd;font-weight:600;letter-spacing:.1px}
+  .tabs{
+    max-width:1080px;margin:0 auto;padding:0 10px 10px;
+    display:flex;gap:6px;
+  }
+  .tab{
+    flex:1;border:0;background:rgba(255,255,255,.10);color:#d7e2ef;
+    font-size:14px;font-weight:700;padding:9px 6px;border-radius:11px;
+    cursor:pointer;transition:background .15s,color .15s;
+  }
+  .tab.is-on{background:#fff;color:var(--navy)}
+  .tab:active{transform:scale(.985)}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1080px;margin:0 auto;padding:14px 14px 0;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .card-head h2{font-size:15px;font-weight:800;letter-spacing:-.2px}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .hint.small{font-size:12px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  @media (max-width:560px){
+    .grid3{grid-template-columns:1fr 1fr}
+    .grid3 > label:nth-child(3){grid-column:1 / -1}
+    .pastor-name{flex-wrap:wrap}
+    .pastor-name span{flex:1 1 100%}
+  }
+  .field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  input[type=text],input[type=number],input[type=date],textarea,select{
+    font:inherit;font-size:15px;font-weight:600;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    width:100%;min-height:44px;
+  }
+  textarea{min-height:78px;resize:vertical;line-height:1.5}
+  input:focus,textarea:focus,select:focus{outline:2px solid rgba(63,139,45,.35);outline-offset:1px;border-color:var(--green)}
+  .inline{display:flex;align-items:center;gap:8px}
+  .inline input{width:82px}
+  .unit{font-size:13px;color:var(--muted);font-weight:700}
+
+  /* ---------- week cards ---------- */
+  .week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .week-card{padding:14px 14px 16px;position:relative;overflow:hidden}
+  .week-card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--blue-col)}
+  .week-card.next::before{background:#efe9a8}
+  .week-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-left:4px}
+  .chip{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--blue-col);color:#1c3a5c}
+  .week-card.next .chip{background:#f4eeb4;color:#5c5410}
+  .week-head strong{font-size:17px;font-weight:800;letter-spacing:-.3px}
+  .week-head .sub{font-size:12px;color:var(--muted);font-weight:700}
+  .tag{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--green-tint);color:var(--green-dark);border:1px solid #cfe5c4}
+
+  .slot{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;
+    background:#fbfcf9;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+  .slot.is-fixed{background:var(--green-tint);border-color:#cfe5c4}
+  .slot-k{display:block;font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.2px}
+  .slot-v{display:block;font-size:20px;font-weight:800;letter-spacing:-.4px;margin-top:1px;word-break:keep-all}
+  .slot-v.empty{color:#a9b4ac;font-weight:700;font-size:17px}
+  .slot-ctl{display:flex;align-items:center;gap:6px}
+  .slot-ctl select{width:auto;max-width:124px;padding:8px 10px;min-height:40px;font-size:13.5px;font-weight:600;border-radius:10px}
+  .icon-btn{width:40px;height:40px;min-height:40px;border-radius:11px;border:1px solid var(--line);background:#fff;
+    color:var(--navy);font-size:17px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
+  .icon-btn:active{background:var(--navy-ghost)}
+  .inline-field{display:flex;align-items:center;gap:10px;margin-top:10px;padding-left:4px}
+  .inline-field span{flex:0 0 auto;font-size:12.5px;font-weight:800;color:var(--muted)}
+  .inline-field input{flex:1}
+
+  .warnbar{background:#fff6e0;border:1px solid #f0dcae;color:#7a5b12;font-size:12.5px;font-weight:700;
+    padding:11px 13px;border-radius:14px;line-height:1.5}
+
+  /* ---------- buttons ---------- */
+  .btn-row{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{
+    flex:1 1 auto;min-height:48px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);font-size:14.5px;font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--green);border-color:var(--green-dark);color:#fff;box-shadow:0 6px 14px rgba(63,139,45,.22)}
+  .btn-navy{background:var(--navy);border-color:#152a45;color:#fff}
+  .btn-ghost{background:#fff;color:var(--navy);border-color:#d6e0ea}
+  .btn-danger{background:#fff;color:#a5341f;border-color:#efd4cc}
+  .btn-sm{min-height:40px;padding:8px 12px;font-size:13px;border-radius:11px;flex:0 0 auto}
+
+  /* ---------- settings ---------- */
+  .set-row{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
+  .set-row:first-of-type{border-top:0}
+  .set-row .txt{flex:1;min-width:0}
+  .set-row b{display:block;font-size:13.5px;font-weight:800}
+  .set-row small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .switch{position:relative;flex:0 0 48px;width:48px;height:29px;margin-top:2px}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+  .switch .track{position:absolute;inset:0;background:#d9e1da;border-radius:999px;transition:background .16s}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .16s}
+  .switch input:checked + .track{background:var(--green)}
+  .switch input:checked + .track::after{transform:translateX(19px)}
+  .radio-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .radio-card{position:relative;flex:1 1 150px}
+  .radio-card input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+  .radio-card span{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:700;color:var(--muted)}
+  .radio-card input:checked + span{border-color:var(--green);background:var(--green-tint);color:var(--green-dark)}
+  .pastor-name{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .pastor-name input{max-width:180px}
+
+  /* ---------- roster ---------- */
+  .mcount{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;background:var(--navy-ghost);color:var(--navy)}
+  .pill.g{background:var(--green-tint);color:var(--green-dark)}
+  .add-row{display:flex;gap:8px;margin-bottom:12px}
+  .add-row input{flex:1}
+  .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line)}
+  .mrow:first-child{border-top:0}
+  .mrow.off .mname strong{color:#a4aea6;text-decoration:line-through}
+  .mname{flex:1;min-width:0}
+  .mname strong{display:block;font-size:15px;font-weight:800;letter-spacing:-.2px;word-break:keep-all}
+  .mname small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+  .mrow-btns{display:flex;gap:6px;flex:0 0 auto}
+  .mini{border:1px solid var(--line);background:#fff;color:var(--navy);font-size:12.5px;font-weight:800;
+    padding:7px 10px;border-radius:10px;cursor:pointer;min-height:36px}
+  .mini.danger{color:#a5341f;border-color:#efd4cc}
+  .edit-row{display:flex;gap:8px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+  .edit-row input{flex:1}
+
+  /* ---------- sheet ---------- */
+  .preview-slot{width:100%;overflow:hidden;border-radius:14px}
+  .sheet-canvas{display:block;width:100%;height:auto;border-radius:14px}
+  .sheet-fields{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+
+  /* ---------- history ---------- */
+  .hrow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid var(--line)}
+  .hrow:first-child{border-top:0}
+  .hdate{flex:0 0 auto;font-size:13px;font-weight:800;color:var(--navy);min-width:96px}
+  .hbody{flex:1;min-width:0;font-size:13px;color:var(--ink);font-weight:700;line-height:1.45}
+  .hbody span{color:var(--muted);font-weight:700}
+  .empty-note{padding:22px 6px;text-align:center;color:var(--muted);font-size:13.5px}
+
+  /* ---------- toast / modal ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+    background:rgba(19,38,29,.94);color:#fff;font-size:13.5px;font-weight:700;
+    padding:11px 16px;border-radius:13px;box-shadow:0 10px 24px rgba(0,0,0,.22);
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal{position:fixed;inset:0;background:rgba(12,24,18,.55);display:flex;align-items:center;justify-content:center;
+    padding:18px;z-index:70}
+  .modal[hidden]{display:none}
+  .modal-in{background:#fff;border-radius:20px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:16px}
+  .modal-in h3{font-size:15px;font-weight:800;margin-bottom:10px}
+  .modal-in img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
+  .modal-txt{width:100%;min-height:180px;font-size:13px;line-height:1.6}
+  .modal-acts{display:flex;gap:8px;margin-top:12px}
+  .modal-acts .btn{min-height:44px}
+  @media (max-width:520px){
+    .brand h1{font-size:15px}
+    .slot-v{font-size:18.5px}
+    .slot-ctl select{max-width:112px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="mark">🙏</div>
+      <div style="min-width:0">
+        <h1>차량 1부 기도자 추첨</h1>
+        <p id="brandSub">주차 정보를 불러오는 중…</p>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab is-on" data-tab="draw">추첨</button>
+    <button class="tab" data-tab="roster">명단</button>
+    <button class="tab" data-tab="sheet">공지표</button>
+    <button class="tab" data-tab="log">이력</button>
+  </nav>
+</header>
+
+<main class="wrap" id="view"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-in" id="modalIn"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     0. 상수 · 도구
+     ========================================================= */
+  var LS_KEY = 'church-prayer-picker-v1';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  // 명단은 코드에 넣지 않습니다. 처음 열면 비어 있고, 직접 추가하거나
+  // 명단 탭의 '백업 가져오기'로 백업 파일을 불러와 채웁니다.
+  var DEFAULT_NAMES = [];
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var uid = function () { return 'x' + Math.random().toString(36).slice(2, 9); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function toISO(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseISO(s) { var p = String(s).split('-'); return new Date(+p[0], (+p[1]) - 1, +p[2]); }
+  function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d); }
+  function fmtMD(s) { var d = parseISO(s); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  function fmtMDW(s) { var d = parseISO(s); return fmtMD(s) + ' (' + WD[d.getDay()] + ')'; }
+  function fmtShort(s) { var d = parseISO(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function isFirstWeek(s) { return parseISO(s).getDate() <= 7; }
+  function upcomingSunday() {
+    var d = new Date(); d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    return toISO(d);
+  }
+  // 주차 = 그 주 일요일이 속한 해의 첫 주일부터 몇 번째인지 (1월 1일이 든 주가 1주차)
+  function isoWeek(s) {
+    var d = parseISO(s);
+    var sun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    var jan1 = new Date(sun.getFullYear(), 0, 1);
+    var firstSun = new Date(sun.getFullYear(), 0, 1 + ((7 - jan1.getDay()) % 7));
+    var diff = Math.round((sun - firstSun) / 604800000);
+    return diff < 0 ? 1 : diff + 1;
+  }
+
+  /* =========================================================
+     1. 상태
+     ========================================================= */
+  var S = null;
+  var tab = 'draw';
+  var editId = null;
+  var storageOK = true;
+  var warned = false;
+
+  function defaultState() {
+    var cur = upcomingSunday();
+    var next = addDays(cur, 7);
+    var st = {
+      v: 1,
+      members: DEFAULT_NAMES.map(function (n) { return { id: uid(), name: n, active: true }; }),
+      settings: { pastorFix: true, pastorName: '목사님', noDup: true, mode: 'fair', autoNext: true },
+      dates: { cur: cur, next: next },
+      weekNo: isoWeek(cur),
+      weekNoManual: false,
+      weeks: { cur: { g: '', j: '', c: '회비' }, next: { g: '', j: '', c: '회비' } },
+      shared: { toyo: '', notice: '', bigo: '' },
+      history: []
+    };
+    return st;
+  }
+
+  function normalize() {
+    var d = defaultState();
+    S.settings = Object.assign({}, d.settings, S.settings || {});
+    S.shared = Object.assign({ toyo: '', notice: '', bigo: '' }, S.shared || {});
+    S.dates = Object.assign({}, d.dates, S.dates || {});
+    S.weeks = S.weeks || d.weeks;
+    ['cur', 'next'].forEach(function (k) {
+      S.weeks[k] = Object.assign({ g: '', j: '', c: '회비' }, S.weeks[k] || {});
+    });
+    if (!Array.isArray(S.members)) S.members = d.members;
+    S.members.forEach(function (m) { if (!m.id) m.id = uid(); if (typeof m.active !== 'boolean') m.active = true; });
+    if (!Array.isArray(S.history)) S.history = [];
+    if (!S.weekNo) S.weekNo = isoWeek(S.dates.cur);
+    if (!S.dates.cur) S.dates.cur = upcomingSunday();
+    if (!S.dates.next) S.dates.next = addDays(S.dates.cur, 7);
+  }
+
+  function load() {
+    var raw = null;
+    try {
+      localStorage.setItem('__cpp_test__', '1');
+      localStorage.removeItem('__cpp_test__');
+      raw = localStorage.getItem(LS_KEY);
+    } catch (e) { storageOK = false; }
+    if (raw) {
+      try { S = JSON.parse(raw); } catch (e) { S = null; }
+    }
+    if (!S || !S.members) S = defaultState();
+    normalize();
+    // 저장값이 비어 있는 첫 주만 목사님으로 채워 둡니다(이미 정한 값은 건드리지 않음).
+    if (S.settings.pastorFix && isFirstWeek(S.dates.cur) && !S.weeks.cur.g) S.weeks.cur.g = S.settings.pastorName;
+    if (S.settings.pastorFix && isFirstWeek(S.dates.next) && !S.weeks.next.g) S.weeks.next.g = S.settings.pastorName;
+  }
+
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+    catch (e) {
+      storageOK = false;
+      if (!warned) { warned = true; toast('이 브라우저에서는 자동 저장이 안 됩니다. 명단 탭에서 백업을 받아 두세요.'); }
+    }
+  }
+
+  /* =========================================================
+     2. 추첨 로직
+     ========================================================= */
+  function isPastorSlot(key) {
+    return !!S.settings.pastorFix && isFirstWeek(S.dates[key]);
+  }
+  function weeksSince(name, refDate) {
+    var dates = S.history.filter(function (h) { return h.g === name || h.j === name; })
+      .map(function (h) { return h.date; }).sort();
+    if (!dates.length) return null;
+    var diff = (parseISO(refDate) - parseISO(dates[dates.length - 1])) / 604800000;
+    return Math.max(0, diff);
+  }
+  function weightOf(name, refDate) {
+    var w = weeksSince(name, refDate);
+    if (w === null) return 9;          // 한 번도 안 한 분 먼저
+    return 1 + Math.min(8, w);         // 오래 안 한 분일수록 가중치 ↑
+  }
+  function weightedPick(arr, weights) {
+    var total = weights.reduce(function (a, b) { return a + b; }, 0);
+    var r = Math.random() * total;
+    for (var i = 0; i < arr.length; i++) { r -= weights[i]; if (r <= 0) return arr[i]; }
+    return arr[arr.length - 1];
+  }
+  function pickFor(key, slot, avoid) {
+    var w = S.weeks[key];
+    var other = slot === 'g' ? 'j' : 'g';
+    var pool = S.members.filter(function (m) { return m.active; });
+    if (S.settings.noDup && w[other]) pool = pool.filter(function (m) { return m.name !== w[other]; });
+    if (avoid && avoid.length) {
+      var p2 = pool.filter(function (m) { return avoid.indexOf(m.name) < 0; });
+      if (p2.length) pool = p2;
+    }
+    if (!pool.length) return '';
+    var weights = pool.map(function (m) {
+      return S.settings.mode === 'fair' ? weightOf(m.name, S.dates[key]) : 1;
+    });
+    return weightedPick(pool, weights).name;
+  }
+  function drawWeek(key, silent, avoid) {
+    var w = S.weeks[key];
+    var g = isPastorSlot(key) ? S.settings.pastorName : pickFor(key, 'g', avoid);
+    if (g) w.g = g;                       // 후보가 없으면 기존 값을 지우지 않습니다
+    var j = pickFor(key, 'j', avoid);
+    if (j) w.j = j;
+    if (!silent) {
+      toast((key === 'cur' ? '금주' : '차주') + ' 추첨 · 경건회 ' + (w.g || '—') + ' / 조찬 ' + (w.j || '—'));
+    }
+  }
+  function drawOne(key) {
+    if (isEmptyPool()) { toast('참여 중인 분이 없어요. 명단을 확인해 주세요.'); return; }
+    drawWeek(key, false, []);
+    save(); render();
+  }
+  function drawBoth() {
+    if (isEmptyPool()) { toast('참여 중인 분이 없어요. 명단을 확인해 주세요.'); return; }
+    drawWeek('cur', true, []);
+    drawWeek('next', true, [S.weeks.cur.g, S.weeks.cur.j].filter(Boolean));
+    save(); render();
+    toast('두 주 모두 뽑았어요 · 금주 ' + (S.weeks.cur.g || '—') + '/' + (S.weeks.cur.j || '—'));
+  }
+  function isEmptyPool() {
+    return !S.members.some(function (m) { return m.active; });
+  }
+  function redrawSlot(key, slot) {
+    if (slot === 'g' && isPastorSlot(key)) { toast('첫 주 경건회는 ‘' + S.settings.pastorName + '’ 고정이라 그대로 둡니다'); return; }
+    if (isEmptyPool()) { toast('참여 중인 분이 없어요.'); return; }
+    var before = S.weeks[key][slot];
+    var picked = pickFor(key, slot, []);
+    if (!picked) { toast('다시 뽑을 수 있는 분이 없어요.'); return; }
+    if (picked === before && !S.settings.noDup) { picked = pickFor(key, slot, []); }
+    S.weeks[key][slot] = picked;
+    save(); render();
+    toast((slot === 'g' ? '경건회' : '조찬') + ' 기도 → ' + picked);
+  }
+  function upsertHistory(rec) {
+    var i = -1;
+    for (var k = 0; k < S.history.length; k++) { if (S.history[k].date === rec.date) { i = k; break; } }
+    if (i >= 0) S.history[i] = Object.assign({}, S.history[i], rec, { savedAt: new Date().toISOString() });
+    else S.history.push(Object.assign({ id: uid(), savedAt: new Date().toISOString() }, rec));
+    S.history.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  }
+  function shiftWeek() {
+    var w = S.weeks.cur;
+    var msg = '금주 ' + fmtMDW(S.dates.cur) + ' 내용을 이력에 저장하고,\n차주 내용을 금주로 올립니다.\n\n계속할까요?';
+    if (!w.g || !w.j) msg = '금주 기도자가 비어 있어요.\n그래도 확정하고 넘어갈까요?\n\n' + msg;
+    if (!window.confirm(msg)) return;
+    upsertHistory({ date: S.dates.cur, weekNo: S.weekNo, g: w.g, j: w.j, c: w.c });
+    var n = S.weeks.next;
+    S.weeks.cur = { g: n.g, j: n.j, c: n.c || '회비' };
+    S.dates.cur = S.dates.next;
+    S.dates.next = addDays(S.dates.next, 7);
+    S.weekNo = isoWeek(S.dates.cur);
+    S.weekNoManual = false;
+    S.weeks.next = { g: '', j: '', c: '회비' };
+    if (isPastorSlot('cur')) S.weeks.cur.g = S.settings.pastorName;
+    if (isPastorSlot('next')) S.weeks.next.g = S.settings.pastorName;
+    if (S.settings.autoNext) drawWeek('next', true, [S.weeks.cur.g, S.weeks.cur.j].filter(Boolean));
+    save(); render();
+    toast('확정했어요 · 이제 ' + fmtMDW(S.dates.cur) + ' 금주입니다');
+  }
+  function syncPastor() {
+    if (!S.settings.pastorFix) return;
+    if (isPastorSlot('cur')) S.weeks.cur.g = S.settings.pastorName;
+    if (isPastorSlot('next')) S.weeks.next.g = S.settings.pastorName;
+  }
+
+  /* =========================================================
+     3. 화면 · 추첨 탭
+     ========================================================= */
+  function view() { return $('#view'); }
+
+  function slotRow(key, slot, label, fixed) {
+    var v = S.weeks[key][slot];
+    var names = [v].concat(S.members.filter(function (m) { return m.active; }).map(function (m) { return m.name; }));
+    var seen = {}, opts = ['<option value="">' + (v ? '변경 ▾' : '선택 ▾') + '</option>'];
+    names.forEach(function (n) {
+      if (!n || seen[n]) return; seen[n] = 1;
+      opts.push('<option value="' + esc(n) + '">' + esc(n) + '</option>');
+    });
+    return '' +
+      '<div class="slot' + (fixed ? ' is-fixed' : '') + '">' +
+        '<div>' +
+          '<span class="slot-k">' + label + (fixed ? ' · 고정' : '') + '</span>' +
+          '<span class="slot-v' + (v ? '' : ' empty') + '">' + (v ? esc(v) : '아직 없음') + '</span>' +
+        '</div>' +
+        '<div class="slot-ctl">' +
+          '<button class="icon-btn" data-act="redraw" data-week="' + key + '" data-slot="' + slot +
+            '" title="이 자리만 다시 뽑기" aria-label="' + label + ' 다시 뽑기">↻</button>' +
+          '<select data-act="pick" data-week="' + key + '" data-slot="' + slot + '" aria-label="' + label + ' 직접 변경">' +
+            opts.join('') +
+          '</select>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function weekCard(key) {
+    var d = S.dates[key], w = S.weeks[key], fixed = isPastorSlot(key);
+    var isCur = key === 'cur';
+    return '' +
+      '<section class="card week-card ' + key + '">' +
+        '<div class="week-head">' +
+          '<span class="chip">' + (isCur ? '금주' : '차주') + '</span>' +
+          '<strong>' + fmtMDW(d) + '</strong>' +
+          (fixed ? '<span class="tag">첫 주 · ' + esc(S.settings.pastorName) + '</span>' : '') +
+        '</div>' +
+        slotRow(key, 'g', '경건회 기도', fixed) +
+        slotRow(key, 'j', '조찬 기도', false) +
+        '<label class="inline-field"><span>조찬찬조</span>' +
+          '<input type="text" data-act="c" data-week="' + key + '" value="' + esc(w.c || '') + '" placeholder="회비"></label>' +
+      '</section>';
+  }
+
+  function viewDraw() {
+    var st = S.settings;
+    var roster = '';
+    roster += '<section class="card">' +
+      '<div class="card-head"><h2>주차와 날짜</h2><span class="hint">' + S.weekNo + '주차</span></div>' +
+      '<div class="grid3">' +
+        '<label class="field"><span>주차</span><div class="inline">' +
+          '<input type="number" min="1" max="53" inputmode="numeric" value="' + S.weekNo + '" data-act="weekNo"><span class="unit">주차</span></div></label>' +
+        '<label class="field"><span>금주 날짜</span><input type="date" value="' + S.dates.cur + '" data-act="dateCur"></label>' +
+        '<label class="field"><span>차주 날짜</span><input type="date" value="' + S.dates.next + '" data-act="dateNext"></label>' +
+      '</div>' +
+      '<p class="hint small" style="margin-top:10px">금주 날짜를 바꾸면 차주는 일주일 뒤로 자동으로 맞춰지고, 주차 번호도 다시 계산됩니다.</p>' +
+    '</section>';
+
+   var cards = '<div class="week-grid">' + weekCard('cur') + weekCard('next') + '</div>';
+
+    var acts = '<section class="card">' +
+      '<div class="btn-row" style="margin-bottom:9px">' +
+        '<button class="btn btn-primary" data-act="drawBoth">🎲 두 주 모두 추첨</button>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-bottom:9px">' +
+        '<button class="btn" data-act="drawOne" data-week="cur">금주만 추첨</button>' +
+        '<button class="btn" data-act="drawOne" data-week="next">차주만 추첨</button>' +
+      '</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-navy" data-act="shift">금주 확정 → 차주로 넘기기</button>' +
+      '</div>' +
+      '<p class="hint small" style="margin-top:10px">확정하면 금주 내용이 이력에 남고, 차주 내용이 금주로 올라옵니다. 빠지는 분이 있으면 각 자리의 <b>↻</b> 또는 옆 목록에서 바로 바꿀 수 있어요.</p>' +
+    '</section>';
+
+    var set = '<section class="card">' +
+      '<div class="card-head"><h2>추첨 설정</h2><span class="hint">' + (storageOK ? '이 기기에 자동 저장' : '자동 저장 불가') + '</span></div>' +
+      '<div class="set-row">' +
+        '<div class="txt"><b>그 달 첫 주는 ' + esc(st.pastorName || '목사님') + ' 고정</b>' +
+          '<small>1~7일이 들어 있는 주 경건회 기도자는 담당 목사님으로 자동 지정합니다.</small>' +
+          '<div class="pastor-name"><input type="text" data-act="pastorName" value="' + esc(st.pastorName) + '" placeholder="목사님" aria-label="고정 이름">' +
+          '<span class="hint small">이 이름으로 표에 들어갑니다</span></div>' +
+        '</div>' +
+        '<label class="switch"><input type="checkbox" data-act="pastorFix"' + (st.pastorFix ? ' checked' : '') +
+          ' aria-label="첫 주 목사님 고정"><span class="track"></span></label>' +
+      '</div>' +
+      '<div class="set-row">' +
+        '<div class="txt"><b>같은 주 경건회 · 조찬 중복 배정 방지</b>' +
+          '<small>한 주에 같은 분이 두 번 나오지 않게 합니다.</small></div>' +
+        '<label class="switch"><input type="checkbox" data-act="noDup"' + (st.noDup ? ' checked' : '') +
+          ' aria-label="중복 배정 방지"><span class="track"></span></label>' +
+      '</div>' +
+      '<div class="set-row">' +
+        '<div class="txt"><b>추첨 방식</b>' +
+          '<small>미참여자 우선은 오래 안 나온 분일수록 잘 뽑히게 합니다.</small>' +
+          '<div class="radio-row">' +
+            '<label class="radio-card"><input type="radio" name="mode" data-act="mode" value="fair"' + (st.mode === 'fair' ? ' checked' : '') + '><span>미참여자 우선 순환</span></label>' +
+            '<label class="radio-card"><input type="radio" name="mode" data-act="mode" value="random"' + (st.mode === 'random' ? ' checked' : '') + '><span>완전 랜덤</span></label>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="set-row">' +
+        '<div class="txt"><b>확정 후 차주 자동 추첨</b>' +
+          '<small>확정하면 새로 생긴 차주를 바로 뽑아 드립니다.</small></div>' +
+        '<label class="switch"><input type="checkbox" data-act="autoNext"' + (st.autoNext ? ' checked' : '') +
+          ' aria-label="확정 후 차주 자동 추첨"><span class="track"></span></label>' +
+      '</div>' +
+    '</section>';
+
+    var warn = storageOK ? '' :
+      '<div class="warnbar">이 브라우저에서는 자동 저장을 쓸 수 없어요. 추첨과 표는 그대로 되지만, 창을 닫으면 명단·이력이 사라집니다. PC 크롬이나 아이폰 사파리에서 파일을 열거나, 명단 탭에서 백업을 받아 두세요.</div>';
+
+    return warn + roster + cards + acts + set;
+  }
+
+  /* =========================================================
+     4. 명단 탭
+     ========================================================= */
+  function memberStat(name) {
+    var recs = S.history.filter(function (h) { return h.g === name || h.j === name; });
+    if (!recs.length) return '참여 이력 없음';
+    var last = recs.map(function (r) { return r.date; }).sort().pop();
+    return '최근 ' + fmtShort(last) + ' · ' + recs.length + '회';
+  }
+  function viewRoster() {
+    var on = S.members.filter(function (m) { return m.active; }).length;
+    var rows = S.members.map(function (m) {
+      if (editId === m.id) {
+        return '<div class="edit-row">' +
+          '<input type="text" data-act="editInput" value="' + esc(m.name) + '" aria-label="이름 수정">' +
+          '<button class="mini" data-act="saveMember" data-id="' + m.id + '">저장</button>' +
+          '<button class="mini" data-act="cancelEdit">취소</button>' +
+        '</div>';
+      }
+      return '<div class="mrow' + (m.active ? '' : ' off') + '">' +
+        '<label class="switch"><input type="checkbox" data-act="toggleMember" data-id="' + m.id + '"' +
+          (m.active ? ' checked' : '') + ' aria-label="' + esc(m.name) + ' 참여"><span class="track"></span></label>' +
+        '<div class="mname"><strong>' + esc(m.name) + '</strong><small>' + (m.active ? memberStat(m.name) : '이번 주 제외 · 추첨에서 빠짐') + '</small></div>' +
+        '<div class="mrow-btns">' +
+          '<button class="mini" data-act="editMember" data-id="' + m.id + '">수정</button>' +
+          '<button class="mini danger" data-act="delMember" data-id="' + m.id + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '' +
+      '<section class="card">' +
+        '<div class="card-head"><h2>명단 ' + S.members.length + '명</h2><span class="hint">스위치를 끄면 이번 주만 빠집니다</span></div>' +
+        '<div class="mcount"><span class="pill g">참여 ' + on + '명</span>' +
+          '<span class="pill">제외 ' + (S.members.length - on) + '명</span></div>' +
+        '<div class="add-row">' +
+          '<input type="text" data-act="newMember" placeholder="새 이름 (예: 홍길동)" aria-label="새 이름">' +
+          '<button class="btn btn-sm btn-primary" data-act="addMember">추가</button>' +
+        '</div>' +
+        rows +
+      '</section>' +
+      '<section class="card">' +
+        '<div class="card-head"><h2>명단 관리</h2></div>' +
+        '<div class="btn-row" style="margin-bottom:9px">' +
+          '<button class="btn btn-ghost" data-act="resetMembers">명단 모두 지우기</button>' +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button class="btn" data-act="backup">백업 내려받기</button>' +
+          '<button class="btn" data-act="restore">백업 가져오기</button>' +
+        '</div>' +
+        '<p class="hint small" style="margin-top:10px">이 브라우저에 자료가 저장됩니다. 기기를 바꾸거나 기록을 남기려면 백업 파일을 받아 두세요.</p>' +
+        '<input type="file" id="restoreFile" data-act="restoreFile" accept=".json,application/json" style="display:none">' +
+      '</section>';
+  }
+
+  /* =========================================================
+     5. 공지표 탭
+     ========================================================= */
+  function viewSheet() {
+    return '' +
+      '<section class="card">' +
+        '<div class="card-head"><h2>차량 1부 공지표</h2><span class="hint">' + S.weekNo + '주차 · ' +
+          fmtMD(S.dates.cur) + ' / ' + fmtMD(S.dates.next) + '</span></div>' +
+        '<div class="preview-slot" id="previewSlot"></div>' +
+        '<div class="btn-row" style="margin-top:14px">' +
+          '<button class="btn btn-primary" data-act="png">🖼 PNG 이미지 저장</button>' +
+          '<button class="btn btn-navy" data-act="copy">📋 공지 문구 복사</button>' +
+        '</div>' +
+        '<p class="hint small" style="margin-top:10px">이미지는 단톡방에 그대로 올릴 수 있어요. 아이폰에서는 저장 창이 뜨지 않으면 이미지를 길게 눌러 ‘사진에 저장’을 쓰세요.</p>' +
+        '<div class="sheet-fields">' +
+          '<label class="field"><span>토요봉사</span><input type="text" data-act="shared" data-field="toyo" value="' + esc(S.shared.toyo) + '" placeholder="예: 오전 7시, 2층 주차장"></label>' +
+          '<label class="field"><span>공지사항</span><textarea data-act="shared" data-field="notice" placeholder="여러 줄로 적으면 표 안에서 줄바꿈됩니다">' + esc(S.shared.notice) + '</textarea></label>' +
+          '<label class="field"><span>비고</span><input type="text" data-act="shared" data-field="bigo" value="' + esc(S.shared.bigo) + '" placeholder="비고 칸 내용"></label>' +
+        '</div>' +
+      '</section>';
+  }
+
+  /* =========================================================
+     6. 이력 탭
+     ========================================================= */
+  function viewLog() {
+    var rows = S.history.slice().reverse().map(function (h) {
+      return '<div class="hrow">' +
+        '<div class="hdate">' + fmtMD(h.date) + '<br><span style="font-weight:700;color:#95a29a;font-size:11.5px">' + (h.weekNo || '') + '주차</span></div>' +
+        '<div class="hbody">경건회 <b>' + esc(h.g || '—') + '</b><br>조찬 <b>' + esc(h.j || '—') + '</b><br><span>조찬찬조 ' + esc(h.c || '회비') + '</span></div>' +
+        '<button class="mini danger" data-act="delHist" data-id="' + h.id + '">삭제</button>' +
+      '</div>';
+    }).join('');
+    return '<section class="card">' +
+      '<div class="card-head"><h2>확정 이력</h2><span class="hint">' + S.history.length + '건</span></div>' +
+      (S.history.length ? rows : '<p class="empty-note">아직 확정한 주차가 없어요.<br>추첨 탭에서 ‘금주 확정 → 차주로 넘기기’를 누르면 여기에 쌓입니다.</p>') +
+      '<p class="hint small" style="margin-top:12px">이력은 다음 추첨에서 ‘오래 안 나온 분 우선’ 계산에 쓰입니다.</p>' +
+    '</section>';
+  }
+
+  /* =========================================================
+     7. 렌더
+     ========================================================= */
+  function emptyRosterNote() {
+    return '<div class="warnbar" id="emptyRoster">아직 명단이 비어 있어요. 명단 탭에서 이름을 추가하거나 백업 파일을 불러와 주세요.</div>';
+  }
+
+  function render() {
+    var v = view();
+    if (tab === 'draw') v.innerHTML = (S.members.length ? '' : emptyRosterNote()) + viewDraw();
+    else if (tab === 'roster') v.innerHTML = (S.members.length ? '' : emptyRosterNote()) + viewRoster();
+    else if (tab === 'sheet') v.innerHTML = viewSheet();
+    else v.innerHTML = viewLog();
+
+    var bs = document.getElementById('brandSub');
+    if (bs) bs.textContent = S.weekNo + '주차 · 금주 ' + fmtMDW(S.dates.cur) + ' · 차주 ' + fmtMD(S.dates.next);
+
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.classList.toggle('is-on', b.dataset.tab === tab);
+    });
+
+    if (tab === 'sheet') {
+      var slot = document.getElementById('previewSlot');
+      if (slot) { slot.appendChild(canvas); drawTable(); }
+    }
+  }
+
+  /* =========================================================
+     8. 표 이미지 (순수 Canvas — 외부 라이브러리 없음)
+     ========================================================= */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'sheet-canvas';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', '차량 1부 공지표 미리보기');
+
+  var T = {
+    M: 24, W: 1240,
+    A1: 170, A2: 120, B: 350, C: 350, D: 202,
+    H1: 132, H2: 112, H3: 104, H4: 104, H5: 96, H6: 96,
+    GREEN: '#3f8b2d', BLUE: '#dce6f3', YELLOW: '#fbf8d5', INK: '#111111', MUTED: '#8a938c'
+  };
+  var SANS = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","NanumGothic","Helvetica Neue",Arial,sans-serif';
+
+  function wrapText(ctx, text, maxW) {
+    var out = [];
+    String(text).split('\n').forEach(function (par) {
+      par = par.replace(/\s+$/, '');
+      if (!par) { out.push(''); return; }
+      var line = '';
+      for (var i = 0; i < par.length; i++) {
+        var ch = par[i];
+        var t = line + ch;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = ch === ' ' ? '' : ch; }
+        else line = t;
+      }
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function drawTable() {
+    var SC = 2;
+    var x0 = T.M, x1 = x0 + T.A1, x2 = x1 + T.A2, x3 = x2 + T.B, x4 = x3 + T.C, x5 = x4 + T.D;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.font = '500 30px ' + SANS;
+    var noticeTxt = (S.shared.notice || '').trim();
+    var noticeLines = noticeTxt ? wrapText(ctx, noticeTxt, (x4 - x2) - 56) : [];
+    var noticeH = Math.max(150, noticeLines.length * 40 + 56);
+
+    var y0 = T.M, y1 = y0 + T.H1, y2 = y1 + T.H2, y3 = y2 + T.H3, y4 = y3 + T.H4,
+        y5 = y4 + T.H5, y6 = y5 + T.H6, y7 = y6 + noticeH;
+    var H = y7 + T.M;
+
+    canvas.width = T.W * SC;
+    canvas.height = H * SC;
+    ctx = canvas.getContext('2d');
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, T.W, H);
+
+    ctx.fillStyle = T.BLUE;   ctx.fillRect(x2, y1, x3 - x2, y5 - y1);
+    ctx.fillStyle = T.YELLOW; ctx.fillRect(x3, y1, x4 - x3, y5 - y1);
+
+    function line(ax, ay, bx, by, w) {
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      ctx.lineWidth = w || 3.4; ctx.strokeStyle = T.GREEN; ctx.stroke();
+    }
+    ctx.strokeStyle = T.GREEN; ctx.lineWidth = 7;
+    ctx.strokeRect(x0, y0, x5 - x0, y7 - y0);
+
+    line(x0, y1, x5, y1);
+    line(x0, y2, x4, y2);
+    line(x1, y3, x4, y3);
+    line(x0, y4, x4, y4);
+    line(x0, y5, x4, y5);
+    line(x0, y6, x4, y6);
+
+    line(x2, y0, x2, y7);
+    line(x1, y3, x1, y4);
+    line(x3, y1, x3, y5);
+    line(x4, y1, x4, y7);
+
+    function text(str, cx, cy, size, weight, color, align, maxW) {
+      ctx.save();
+      var s = size;
+      for (;;) {
+        ctx.font = weight + ' ' + s + 'px ' + SANS;
+        if (!maxW || ctx.measureText(str).width <= maxW || s <= 13) break;
+        s -= 2;
+      }
+      ctx.fillStyle = color || T.INK;
+      ctx.textAlign = align || 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(str, cx, cy);
+      ctx.restore();
+    }
+
+    /* 1행 */
+    text(String(S.weekNo) + '주차', (x0 + x2) / 2, (y0 + y1) / 2, 52, '800');
+    text('차량 1부', (x2 + x5) / 2, (y0 + y1) / 2, 86, '800');
+
+    /* 2행 */
+    text('구 분', (x0 + x2) / 2, (y1 + y2) / 2, 44, '700');
+    text(fmtMD(S.dates.cur), (x2 + x3) / 2, y1 + T.H2 * 0.38, 42, '700', T.INK, 'center', T.B - 30);
+    text('(금주)', (x2 + x3) / 2, y1 + T.H2 * 0.72, 34, '700');
+    text(fmtMD(S.dates.next), (x3 + x4) / 2, y1 + T.H2 * 0.38, 42, '700', T.INK, 'center', T.C - 30);
+    text('(차주)', (x3 + x4) / 2, y1 + T.H2 * 0.72, 34, '700');
+    text('비고', (x4 + x5) / 2, y1 + (y2 - y1) / 2, 40, '700');
+
+    /* 기도 */
+    text('기도', (x0 + x1) / 2, (y2 + y4) / 2, 46, '700');
+    text('경건회', (x1 + x2) / 2, (y2 + y3) / 2, 38, '600');
+    text('조 찬', (x1 + x2) / 2, (y3 + y4) / 2, 38, '600');
+
+    function name(str, cx, cy, w) {
+      if (str) text(str, cx, cy, 46, '800', T.INK, 'center', w - 26);
+      else text('미정', cx, cy, 34, '600', T.MUTED);
+    }
+    name(S.weeks.cur.g, (x2 + x3) / 2, (y2 + y3) / 2, T.B);
+    name(S.weeks.next.g, (x3 + x4) / 2, (y2 + y3) / 2, T.C);
+    name(S.weeks.cur.j, (x2 + x3) / 2, (y3 + y4) / 2, T.B);
+    name(S.weeks.next.j, (x3 + x4) / 2, (y3 + y4) / 2, T.C);
+
+    /* 조찬찬조 */
+    text('조찬찬조', (x0 + x2) / 2, (y4 + y5) / 2, 38, '600');
+    text(S.weeks.cur.c || '회비', (x2 + x3) / 2, (y4 + y5) / 2, 42, '700', T.INK, 'center', T.B - 40);
+    text(S.weeks.next.c || '회비', (x3 + x4) / 2, (y4 + y5) / 2, 42, '700', T.INK, 'center', T.C - 40);
+
+    /* 토요봉사 */
+    text('토요봉사', (x0 + x2) / 2, (y5 + y6) / 2, 38, '600');
+    if ((S.shared.toyo || '').trim()) {
+      text(S.shared.toyo.trim(), x2 + 26, (y5 + y6) / 2, 32, '600', T.INK, 'left', (x4 - x2) - 52);
+    }
+
+    /* 공지사항 */
+    text('공지사항', (x0 + x2) / 2, (y6 + y7) / 2, 38, '600');
+    for (var i = 0; i < noticeLines.length; i++) {
+      if (!noticeLines[i]) continue;
+      text(noticeLines[i], x2 + 26, y6 + 34 + i * 40, 30, '500', T.INK, 'left', (x4 - x2) - 52);
+    }
+
+    /* 비고 내용 */
+    if ((S.shared.bigo || '').trim()) {
+      ctx.save();
+      ctx.font = '500 28px ' + SANS;
+      var bl = wrapText(ctx, S.shared.bigo.trim(), (x5 - x4) - 36);
+      ctx.restore();
+      for (var j = 0; j < bl.length; j++) {
+        if (!bl[j]) continue;
+        text(bl[j], x4 + 18, y2 + 26 + j * 36, 28, '500', T.INK, 'left', (x5 - x4) - 36);
+      }
+    }
+  }
+
+  /* =========================================================
+     9. 내보내기
+     ========================================================= */
+  function noticeText() {
+    var L = [];
+    L.push('[차량 1부] ' + S.weekNo + '주차 공지');
+    L.push('');
+    function block(title, date, w) {
+      L.push('▶ ' + title + ' · ' + fmtMDW(date));
+      L.push('· 경건회 기도 : ' + (w.g || '미정'));
+      L.push('· 조찬 기도 : ' + (w.j || '미정'));
+      L.push('· 조찬찬조 : ' + (w.c || '회비'));
+    }
+    block('금주', S.dates.cur, S.weeks.cur);
+    L.push('');
+    block('차주', S.dates.next, S.weeks.next);
+    if ((S.shared.toyo || '').trim()) { L.push(''); L.push('· 토요봉사 : ' + S.shared.toyo.trim()); }
+    if ((S.shared.notice || '').trim()) { L.push('· 공지사항 : ' + S.shared.notice.trim().replace(/\n/g, '\n  ')); }
+    if ((S.shared.bigo || '').trim()) { L.push('· 비고 : ' + S.shared.bigo.trim()); }
+    return L.join('\n');
+  }
+
+  function openModal(html) {
+    $('#modalIn').innerHTML = html;
+    $('#modal').hidden = false;
+  }
+  function closeModal() { $('#modal').hidden = true; $('#modalIn').innerHTML = ''; }
+
+  function savePNG() {
+    drawTable();
+    var name = '차량1부_' + S.weekNo + '주차_' + S.dates.cur + '.png';
+    if (!canvas.toBlob) { toast('이 브라우저에서는 이미지 저장이 안 됩니다.'); return; }
+    canvas.toBlob(function (blob) {
+      if (!blob) { toast('이미지를 만들지 못했어요.'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      if (!touch) { toast('이미지로 저장했어요 · ' + name); setTimeout(function () { URL.revokeObjectURL(url); }, 8000); return; }
+      // 아이폰·아이패드는 저장이 막히는 경우가 있어 미리보기를 띄워 길게 눌러 저장할 수 있게 합니다.
+      openModal('<h3>' + esc(name) + '</h3>' +
+        '<img src="' + url + '" alt="차량 1부 공지표">' +
+        '<p class="hint small" style="margin-top:10px">저장이 안 되면 이미지를 길게 눌러 ‘사진에 저장’을 선택하세요.</p>' +
+        '<div class="modal-acts"><button class="btn btn-primary" data-act="againPng">다시 저장</button>' +
+        '<button class="btn" data-act="closeModal">닫기</button></div>');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 600000);
+    }, 'image/png');
+  }
+
+  function copyNotice() {
+    var txt = noticeText();
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) { toast('공지 문구를 복사했어요'); return; }
+      } catch (e) { /* 아래 수동 복사 */ }
+      openModal('<h3>공지 문구</h3><p class="hint small" style="margin-bottom:8px">아래 글을 길게 눌러 전체 선택 → 복사해 주세요.</p>' +
+        '<textarea class="modal-txt" readonly>' + esc(txt) + '</textarea>' +
+        '<div class="modal-acts"><button class="btn" data-act="closeModal">닫기</button></div>');
+      var ta2 = $('#modalIn textarea'); if (ta2) { ta2.focus(); ta2.select(); }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(function () { toast('공지 문구를 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  function backup() {
+    var data = JSON.stringify({ app: 'church-prayer-picker', exportedAt: new Date().toISOString(), state: S }, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = '차량1부_추첨_백업_' + toISO(new Date()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+    toast('백업 파일을 내려받았어요');
+  }
+
+  /* =========================================================
+     10. 토스트 · 이벤트
+     ========================================================= */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  document.addEventListener('click', function (e) {
+    var tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      tab = tabBtn.dataset.tab;
+      editId = null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('modal')) { closeModal(); return; }
+
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
+    var act = el.dataset.act;
+    var id = el.dataset.id;
+
+    if (act === 'drawBoth') { drawBoth(); }
+    else if (act === 'drawOne') { drawOne(el.dataset.week); }
+    else if (act === 'redraw') { redrawSlot(el.dataset.week, el.dataset.slot); }
+    else if (act === 'shift') { shiftWeek(); }
+    else if (act === 'addMember') { addMember(); }
+    else if (act === 'editMember') { editId = id; render(); var inp = view().querySelector('[data-act="editInput"]'); if (inp) { inp.focus(); inp.select(); } }
+    else if (act === 'cancelEdit') { editId = null; render(); }
+    else if (act === 'saveMember') { saveMember(id); }
+    else if (act === 'delMember') { delMember(id); }
+    else if (act === 'resetMembers') { resetMembers(); }
+    else if (act === 'backup') { backup(); }
+    else if (act === 'restore') { var f = $('#restoreFile'); if (f) f.click(); }
+    else if (act === 'png' || act === 'againPng') { savePNG(); }
+    else if (act === 'copy') { copyNotice(); }
+    else if (act === 'closeModal') { closeModal(); }
+    else if (act === 'delHist') { delHist(id); }
+  });
+
+  document.addEventListener('change', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.dataset.act;
+
+    if (act === 'pick') {
+      if (!el.value) return;
+      S.weeks[el.dataset.week][el.dataset.slot] = el.value;
+      save(); render();
+      return;
+    }
+    if (act === 'weekNo') {
+      var n = parseInt(el.value, 10);
+      if (n > 0 && n < 54) { S.weekNo = n; S.weekNoManual = true; save(); }
+      return;
+    }
+    if (act === 'dateCur') {
+      if (!el.value) return;
+      S.dates.cur = el.value;
+      S.dates.next = addDays(el.value, 7);
+      S.weekNo = isoWeek(el.value); S.weekNoManual = false;
+      syncPastor(); save(); render();
+      return;
+    }
+    if (act === 'dateNext') {
+      if (!el.value) return;
+      S.dates.next = el.value;
+      syncPastor(); save(); render();
+      return;
+    }
+    if (act === 'pastorFix') {
+      S.settings.pastorFix = el.checked;
+      syncPastor(); save(); render();
+      return;
+    }
+    if (act === 'noDup') { S.settings.noDup = el.checked; save(); render(); return; }
+    if (act === 'mode') { S.settings.mode = el.value; save(); render(); toast(el.value === 'fair' ? '미참여자 우선 순환으로 바꿨어요' : '완전 랜덤으로 바꿨어요'); return; }
+    if (act === 'autoNext') { S.settings.autoNext = el.checked; save(); render(); return; }
+    if (act === 'toggleMember') {
+      var m = S.members.filter(function (x) { return x.id === el.dataset.id; })[0];
+      if (m) { m.active = el.checked; save(); render(); }
+      return;
+    }
+    if (act === 'restoreFile') { restoreFile(el); return; }
+    if (act === 'c' || act === 'shared' || act === 'pastorName') { applyText(el); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    if (el.dataset.act === 'newMember') { e.preventDefault(); addMember(); }
+    else if (el.dataset.act === 'editInput') {
+      e.preventDefault();
+      var row = el.closest('.edit-row');
+      var btn = row && row.querySelector('[data-act="saveMember"]');
+      if (btn) saveMember(btn.dataset.id);
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.dataset.act;
+    if (act === 'c' || act === 'shared') { applyText(el, true); }
+    else if (act === 'pastorName') { applyText(el); }
+  });
+
+  function applyText(el, quiet) {
+    var act = el.dataset.act;
+    if (act === 'c') S.weeks[el.dataset.week].c = el.value;
+    else if (act === 'shared') S.shared[el.dataset.field] = el.value;
+    else if (act === 'pastorName') {
+      var prev = S.settings.pastorName;
+      S.settings.pastorName = el.value || '목사님';
+      ['cur', 'next'].forEach(function (k) {
+        if (S.weeks[k].g === prev && isPastorSlot(k)) S.weeks[k].g = S.settings.pastorName;
+      });
+    }
+    save();
+    if (!quiet) { if (tab === 'sheet') drawTable(); }
+    else drawTableSoon();
+  }
+  var tTimer = null;
+  function drawTableSoon() {
+    clearTimeout(tTimer);
+    tTimer = setTimeout(function () { drawTable(); }, 220);
+  }
+
+  /* 명단 조작 */
+  function addMember() {
+    var inp = view().querySelector('[data-act="newMember"]');
+    if (!inp) return;
+    var name = (inp.value || '').trim();
+    if (!name) { inp.focus(); toast('이름을 적어 주세요'); return; }
+    if (S.members.some(function (m) { return m.name === name; })) { toast('이미 명단에 있는 이름이에요'); return; }
+    S.members.push({ id: uid(), name: name, active: true });
+    save(); render();
+    toast(name + ' 님을 명단에 넣었어요');
+    var n2 = view().querySelector('[data-act="newMember"]'); if (n2) n2.focus();
+  }
+  function saveMember(id) {
+    var inp = view().querySelector('[data-act="editInput"]');
+    if (!inp) return;
+    var name = (inp.value || '').trim();
+    if (!name) { toast('이름을 적어 주세요'); return; }
+    var target = S.members.filter(function (m) { return m.id === id; })[0];
+    if (!target) { editId = null; render(); return; }
+    var old = target.name;
+    target.name = name;
+    // 진행 중인 표와 이력의 이름도 함께 바꿉니다.
+    ['cur', 'next'].forEach(function (k) {
+      if (S.weeks[k].g === old) S.weeks[k].g = name;
+      if (S.weeks[k].j === old) S.weeks[k].j = name;
+    });
+    S.history.forEach(function (h) { if (h.g === old) h.g = name; if (h.j === old) h.j = name; });
+    editId = null;
+    save(); render();
+    toast('이름을 바꿨어요');
+  }
+  function delMember(id) {
+    var m = S.members.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+    if (!window.confirm('「' + m.name + '」 님을 명단에서 지울까요?\n지금 표에 들어 있어도 그대로 남습니다.')) return;
+    S.members = S.members.filter(function (x) { return x.id !== id; });
+    save(); render();
+    toast(m.name + ' 님을 지웠어요');
+  }
+  function resetMembers() {
+    if (!S.members.length) { toast('이미 명단이 비어 있어요'); return; }
+    if (!window.confirm('명단을 모두 지울까요?\n지금 명단에 추가한 이름이 사라집니다. (표와 이력은 그대로)')) return;
+    S.members = DEFAULT_NAMES.slice();
+    save(); render();
+    toast('명단을 비웠어요');
+  }
+  function delHist(id) {
+    var h = S.history.filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    if (!window.confirm(fmtMD(h.date) + ' 이력을 지울까요?')) return;
+    S.history = S.history.filter(function (x) { return x.id !== id; });
+    save(); render();
+    toast('이력을 지웠어요');
+  }
+  function restoreFile(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var obj = JSON.parse(String(reader.result));
+        var st = obj && obj.state ? obj.state : obj;
+        if (!st || !Array.isArray(st.members)) throw new Error('bad');
+        if (!window.confirm('지금 자료를 백업 파일 내용으로 바꿀까요?')) return;
+        S = st; editId = null; normalize(); syncPastor(); save(); render();
+        toast('백업을 불러왔어요');
+      } catch (err) {
+        toast('이 파일은 백업 파일이 아니에요');
+      }
+    };
+    reader.readAsText(file);
+    input.value = '';
+  }
+
+  /* =========================================================
+     11. 시작
+     ========================================================= */
+  load();
+  if (storageOK) save();   // 첫 실행에도 기본 상태를 저장해 둡니다
+  render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { drawTable(); }, function () {});
+  }
+  window.addEventListener('beforeunload', save);
+})();
+</script>
+</body>
+</html>
